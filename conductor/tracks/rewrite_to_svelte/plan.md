@@ -9,7 +9,7 @@ Rewrite the GlassPiano application using Svelte to improve performance (no virtu
 3.  **Build Target**: Configure Vite to build to `../GlassPiano_gh-pages`.
 4.  **Component Migration**: Port all React components to Svelte files.
 
-## Phase 1: Environment Setup & Cleanup
+## Phase 1: Environment Setup & Cleanup [checkpoint: 3bec600]
 - [x] **Clean Dependencies**: Remove React, Express, GenAI, and related types/plugins from `package.json`. (223358a)
 - [x] **Install Svelte**: Add `svelte`, `@sveltejs/vite-plugin-svelte`, `svelte-check`, `tslib`, `typescript`. (595b86d)
 - [x] **Install Replacements**: Add `lucide-svelte` (icons). (794a132)
