@@ -1,0 +1,9 @@
+{
+  "track_id": "rewrite_to_svelte",
+  "description": "GlassPiano Rewrite (Svelte Migration)",
+  "status": "In Progress",
+  "links": {
+    "spec": "./spec.md",
+    "plan": "./plan.md"
+  }
+}
