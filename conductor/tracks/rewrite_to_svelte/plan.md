@@ -14,7 +14,7 @@ Rewrite the GlassPiano application using Svelte to improve performance (no virtu
 - [x] **Install Svelte**: Add `svelte`, `@sveltejs/vite-plugin-svelte`, `svelte-check`, `tslib`, `typescript`. (595b86d)
 - [x] **Install Replacements**: Add `lucide-svelte` (icons). (794a132)
 - [x] **Configure Vite**: Update `vite.config.ts` to use Svelte plugin and set `outDir` to `../GlassPiano_gh-pages`. (a3dbace)
-- [ ] **Update TSConfig**: Configure `tsconfig.json` for Svelte.
+- [x] **Update TSConfig**: Configure `tsconfig.json` for Svelte. (88ff822)
 - [ ] **Update Entry Point**: Rewrite `index.html` and `src/main.ts` for Svelte.
 
 ## Phase 2: Core Services & Types
