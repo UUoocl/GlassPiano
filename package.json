@@ -19,6 +19,7 @@
     "canvas-confetti": "^1.9.4",
     "dexie": "^4.3.0",
     "dotenv": "^17.2.3",
+    "lucide-svelte": "^0.477.0",
     "opensheetmusicdisplay": "^1.9.7",
     "svelte": "^5.2.0",
     "tone": "^15.1.22",
