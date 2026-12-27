@@ -18,7 +18,7 @@ Rewrite the GlassPiano application using Svelte to improve performance (no virtu
 - [x] **Update Entry Point**: Rewrite `index.html` and `src/main.ts` for Svelte. (1cebb00)
 
 ## Phase 2: Core Services & Types
-- [ ] **Migrate Types**: Ensure `src/types.ts` is framework-agnostic (it likely is).
+- [~] **Migrate Types**: Ensure `src/types.ts` is framework-agnostic (it likely is).
 - [ ] **Migrate Services**: Verify `midiService.ts`, `mediapipeConfig.ts`, and `vision/` services work as-is or refactor to use Svelte Stores if needed.
 
 ## Phase 3: Component Migration

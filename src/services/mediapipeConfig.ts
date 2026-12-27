@@ -18,3 +18,15 @@ export function getOptimizedMediaPipeConfig(overrides?: MediaPipeConfigOptions) 
     ...overrides,
   };
 }
+
+export function getOptimalCameraConstraints(facingMode: 'user' | 'environment' = 'environment'): MediaStreamConstraints {
+  return {
+    video: {
+      width: { ideal: 1280 },
+      height: { ideal: 720 },
+      frameRate: { ideal: 30, max: 60 },
+      facingMode,
+    },
+    audio: false,
+  };
+}

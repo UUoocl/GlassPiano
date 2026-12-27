@@ -41,7 +41,7 @@ describe('OSMDSyncManager', () => {
     expect(mockCursor.next).toHaveBeenCalledTimes(1);
   });
 
-  test('colors notes under cursor based on finger status', () => {
+  test('colors notes under cursor orange when finger is over and red when not', () => {
     const mockNote = {
       getSVGGElement: vi.fn().mockReturnValue({
         querySelectorAll: vi.fn().mockReturnValue([]),
@@ -52,13 +52,27 @@ describe('OSMDSyncManager', () => {
     mockCursor.GNotesUnderCursor.mockReturnValue([mockNote]);
 
     syncManager.syncCursor(mockCursor, 0);
-    syncManager.updateNoteColor(mockCursor, true); // Finger over
+    syncManager.updateNoteColor(mockCursor, true); // Finger over -> Orange
+    expect(mockNote.NoteheadColor).toBe('#f97316');
 
-    expect(mockNote.NoteheadColor).toBe('#22c55e');
-    
-    syncManager.updateNoteColor(mockCursor, false); // Finger not over
+    syncManager.updateNoteColor(mockCursor, false); // Finger not over -> Red
     expect(mockNote.NoteheadColor).toBe('#ef4444');
-    });
+  });
+
+  test('colors completed notes green when advancing past them', () => {
+    const completedNote = {
+      getSVGGElement: vi.fn().mockReturnValue({
+        querySelectorAll: vi.fn().mockReturnValue([]),
+      }),
+      NoteheadColor: '',
+      StemColor: '',
+    };
+    mockCursor.GNotesUnderCursor.mockReturnValue([completedNote]);
+
+    syncManager.syncCursor(mockCursor, 0);
+    syncManager.syncCursor(mockCursor, 1);
+    expect(completedNote.NoteheadColor).toBe('#22c55e');
+  });
 
     test('getVerticalOffset returns the top position relative to container', () => {
       const mockNote = {

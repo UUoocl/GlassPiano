@@ -15,7 +15,9 @@
     "moduleDetection": "force",
     "allowJs": true,
     "types": [
-      "svelte"
+      "svelte",
+      "node",
+      "webmidi"
     ],
     "paths": {
       "@/*": [

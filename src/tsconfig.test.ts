@@ -3,7 +3,7 @@ import pkg from '../tsconfig.json';
 
 describe('TSConfig Configuration', () => {
   it('should not use React JSX', () => {
-    expect(pkg.compilerOptions.jsx).not.toBe('react-jsx');
+    expect((pkg.compilerOptions as Record<string, unknown>).jsx).not.toBe('react-jsx');
   });
 
   it('should be configured for Svelte', () => {

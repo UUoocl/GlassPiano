@@ -1,4 +1,5 @@
 import { Point, Calibration, FineTune } from '../../types';
+import { applyHomography, getCameraToKeyboardHomography, undistortPoint } from './homography';
 
 export interface AffineTransform {
   tx: number;
@@ -76,19 +77,34 @@ export function transformPoint(p: Point, transform: AffineTransform): Point {
 
 /**
  * Maps a camera point (0-1) to the normalized keyboard space (0-1)
- * based on the calibration corners.
+ * using radial lens undistortion + 3x3 projective homography from the 4 calibration corners,
+ * followed by optional fineTune adjustments in flattened keyboard space.
  */
-export function mapCameraToKeyboard(p: Point, cal: Calibration, fineTune?: FineTune): Point {
-  // Currently we apply fineTune only to the rendering (Kbd-to-Cam).
-  // If we want hand tracking to match, we MUST apply it here too.
-  // A simple way is to use the inverse of KeyboardToCamera.
-  const kbdToCam = calculateKeyboardToCameraTransform(cal, fineTune);
-  
-  // Hand tracking mapping using bilinear is more robust for 4-corner warp than affine.
-  // But for fine-tuning we might want to combine them.
-  // For now, let's keep it simple and use calculateAffineTransform.
-  const transform = calculateAffineTransform(cal, fineTune);
-  return transformPoint(p, transform);
+export function mapCameraToKeyboard(
+  p: Point,
+  cal: Calibration,
+  fineTune?: FineTune,
+  lensK1 = 0
+): Point {
+  const H = getCameraToKeyboardHomography(cal, lensK1);
+  const undistorted = undistortPoint(p, lensK1);
+  const flat = applyHomography(H, undistorted);
+
+  if (!fineTune) {
+    return flat;
+  }
+
+  // Apply fineTune centered at (0.5, 0.5) in flattened keyboard space
+  const cx = flat.x - 0.5 - fineTune.offsetX;
+  const cy = flat.y - 0.5 - fineTune.offsetY;
+  const cos = Math.cos(-fineTune.rotation);
+  const sin = Math.sin(-fineTune.rotation);
+  const invScale = 1 / (fineTune.scale || 1);
+
+  return {
+    x: (cx * cos - cy * sin) * invScale + 0.5,
+    y: (cx * sin + cy * cos) * invScale + 0.5,
+  };
 }
 
 /**

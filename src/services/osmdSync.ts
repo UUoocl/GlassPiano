@@ -7,64 +7,74 @@ export interface Cursor {
   GNotesUnderCursor(): any[];
 }
 
+export const STAFF_COLORS = {
+  NEXT: '#ef4444',      // Red: next note to play
+  HOVER: '#f97316',     // Orange: finger over target note
+  COMPLETE: '#22c55e',  // Green: completed note
+  DEFAULT: '#000000',   // Default black for reset
+} as const;
+
 export class OSMDSyncManager {
   private currentCursorIndex: number = -1;
+  private coloredNotes: any[] = [];
+
+  private paintNotes(notes: any[] | undefined, color: string) {
+    if (!notes) return;
+    notes.forEach((note: any) => {
+      const svgElement = note.getSVGGElement?.();
+      if (svgElement) {
+        const noteheads = svgElement.querySelectorAll('.vf-notehead path');
+        const stems = svgElement.querySelectorAll('.vf-stem rect, .vf-stem path');
+        noteheads.forEach((nh: any) => (nh.style.fill = color));
+        stems.forEach((s: any) => (s.style.fill = color));
+      }
+      note.NoteheadColor = color;
+      note.StemColor = color;
+      if (!this.coloredNotes.includes(note)) {
+        this.coloredNotes.push(note);
+      }
+    });
+  }
 
   public syncCursor(cursor: Cursor, targetIndex: number) {
     if (this.currentCursorIndex === -1 || targetIndex < this.currentCursorIndex) {
-      // Need a full reset if it's the first time or we moved backwards
+      // Reset previously painted notes when restarting or seeking backwards
+      this.paintNotes(this.coloredNotes, STAFF_COLORS.DEFAULT);
+      this.coloredNotes = [];
+
       cursor.reset();
       for (let i = 0; i < targetIndex; i++) {
+        this.paintNotes(cursor.GNotesUnderCursor(), STAFF_COLORS.COMPLETE);
         cursor.next();
       }
       this.currentCursorIndex = targetIndex;
     } else if (targetIndex > this.currentCursorIndex) {
-      // Efficiently advance without resetting
+      // Mark passed notes as complete (green) while advancing
       const difference = targetIndex - this.currentCursorIndex;
       for (let i = 0; i < difference; i++) {
+        this.paintNotes(cursor.GNotesUnderCursor(), STAFF_COLORS.COMPLETE);
         cursor.next();
       }
       this.currentCursorIndex = targetIndex;
     }
-    // If targetIndex === this.currentCursorIndex, do nothing
   }
 
   public updateNoteColor(cursor: Cursor, isFingerOver: boolean) {
+    const color = isFingerOver ? STAFF_COLORS.HOVER : STAFF_COLORS.NEXT;
+    this.paintNotes(cursor.GNotesUnderCursor(), color);
+  }
+
+  public getVerticalOffset(cursor: Cursor, container: HTMLElement): number | null {
     const notes = cursor.GNotesUnderCursor();
-    if (notes) {
-      notes.forEach((note: any) => {
-        const svgElement = note.getSVGGElement();
-        if (svgElement) {
-          const color = isFingerOver ? "#22c55e" : "#ef4444"; // Green or Red
-          
-          const noteheads = svgElement.querySelectorAll('.vf-notehead path');
-          const stems = svgElement.querySelectorAll('.vf-stem rect, .vf-stem path');
-          
-          noteheads.forEach((nh: any) => nh.style.fill = color);
-          stems.forEach((s: any) => s.style.fill = color);
-          
-          note.NoteheadColor = color;
-          note.StemColor = color;
-        }
-      });
-    }
-    }
-
-    public getVerticalOffset(cursor: Cursor, container: HTMLElement): number | null {
-      const notes = cursor.GNotesUnderCursor();
-      if (notes && notes.length > 0) {
-        // Use the first note under the cursor to find the vertical position
-        const firstNote = notes[0];
-        const svgElement = firstNote.getSVGGElement();
-        if (svgElement) {
-          const noteRect = svgElement.getBoundingClientRect();
-          const containerRect = container.getBoundingClientRect();
-
-          // Calculate relative position + current scroll to get absolute position in content
-          return noteRect.top - containerRect.top + container.scrollTop;
-        }
+    if (notes && notes.length > 0) {
+      const firstNote = notes[0];
+      const svgElement = firstNote.getSVGGElement();
+      if (svgElement) {
+        const noteRect = svgElement.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        return noteRect.top - containerRect.top + container.scrollTop;
       }
-      return null;
     }
-
-    }
+    return null;
+  }
+}
