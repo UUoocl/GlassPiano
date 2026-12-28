@@ -331,6 +331,6 @@ export const BEGINNER_LESSONS: Lesson[] = [
       singleStep(60, 1, 'Right', 'C4 — Thumb (1).'),
       singleStep(67, 5, 'Right', 'G4 — Pinky (5).'),
     ],
-    xmlUrl: '/OpenSheetMusic/MuzioClementi_SonatinaOp36No1_Part1.xml',
+    xmlUrl: 'OpenSheetMusic/MuzioClementi_SonatinaOp36No1_Part1.xml',
   },
 ];
