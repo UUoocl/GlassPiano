@@ -7,6 +7,13 @@ export function velocityToGain(velocity = 100): number {
   return 0.04 + 0.36 * Math.pow(norm, 1.3);
 }
 
+export interface DemoNoteEvent {
+  pitch: number;
+  startSec: number;
+  durationSec: number;
+  velocity?: number;
+}
+
 interface ActiveVoice {
   osc1: OscillatorNode;
   osc2: OscillatorNode;
@@ -143,10 +150,10 @@ class AudioService {
     osc1.start(now);
     osc2.start(now);
 
-    // Safety cap after 6s in case a noteOff event is missed
+    // Safety cap after 15s in case a noteOff event is missed
     const autoStopTimer = setTimeout(() => {
       this.noteOff(pitch);
-    }, 6000);
+    }, 15000);
 
     this.activeVoices.set(pitch, { osc1, osc2, gain, autoStopTimer });
   }
@@ -188,30 +195,74 @@ class AudioService {
     }, durationSec * 1000);
   }
 
-  public async playDemoSequence(
-    pitches: number[],
-    bpm = 100,
-    onStep?: (index: number) => void
+  /**
+   * Plays a timed sequence of DemoNoteEvents, sustaining each note for its exact durationSec.
+   */
+  public async playDemoEvents(
+    events: DemoNoteEvent[],
+    onNoteStart?: (event: DemoNoteEvent) => void,
+    onNoteEnd?: (event: DemoNoteEvent) => void,
+    onComplete?: () => void
   ): Promise<() => void> {
     await this.unlock();
     let cancelled = false;
-    const stepMs = (60 / bpm) * 1000;
     const timers: ReturnType<typeof setTimeout>[] = [];
+    let maxEndMs = 0;
 
-    pitches.forEach((pitch, idx) => {
-      const t = setTimeout(() => {
-        if (cancelled) return;
-        onStep?.(idx);
-        this.playNote(pitch, Math.min(0.6, (stepMs / 1000) * 0.9), 95);
-      }, idx * stepMs);
-      timers.push(t);
-    });
+    for (const ev of events) {
+      const startMs = Math.max(0, ev.startSec * 1000);
+      const durMs = Math.max(80, ev.durationSec * 1000);
+      const endMs = startMs + durMs;
+      if (endMs > maxEndMs) maxEndMs = endMs;
+
+      timers.push(
+        setTimeout(() => {
+          if (cancelled) return;
+          this.noteOn(ev.pitch, ev.velocity ?? 95);
+          onNoteStart?.(ev);
+        }, startMs)
+      );
+
+      timers.push(
+        setTimeout(() => {
+          if (cancelled) return;
+          this.noteOff(ev.pitch);
+          onNoteEnd?.(ev);
+        }, endMs)
+      );
+    }
+
+    if (onComplete) {
+      timers.push(
+        setTimeout(() => {
+          if (!cancelled) onComplete();
+        }, maxEndMs + 100)
+      );
+    }
 
     return () => {
       cancelled = true;
       timers.forEach((t) => clearTimeout(t));
       this.stopAll();
     };
+  }
+
+  public async playDemoSequence(
+    pitches: number[],
+    bpm = 100,
+    onStep?: (index: number) => void
+  ): Promise<() => void> {
+    const stepSec = 60 / bpm;
+    const events: DemoNoteEvent[] = pitches.map((pitch, idx) => ({
+      pitch,
+      startSec: idx * stepSec,
+      durationSec: stepSec * 0.9,
+      velocity: 95,
+    }));
+    let idx = 0;
+    return this.playDemoEvents(events, () => {
+      onStep?.(idx++);
+    });
   }
 }
 

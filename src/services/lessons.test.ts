@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BEGINNER_LESSONS } from './lessons';
+import { BEGINNER_LESSONS, lessonToDemoEvents } from './lessons';
 
 describe('Beginner Lessons', () => {
   it('provides structured beginner, left-hand, and chord lessons with valid steps and notation', () => {
@@ -23,5 +23,17 @@ describe('Beginner Lessons', () => {
         expect(step.finger).toBeLessThanOrEqual(5);
       }
     }
+  });
+
+  it('generates sustained simultaneous demo events for chord lessons', () => {
+    const chordLesson = BEGINNER_LESSONS.find((l) => l.id === 'essential-triads')!;
+    const events = lessonToDemoEvents(chordLesson);
+    // 4 chords x 3 notes = 12 events
+    expect(events.length).toBe(12);
+    // First chord notes start simultaneously at t=0 and sustain for ~2 beats
+    expect(events[0].startSec).toBe(0);
+    expect(events[1].startSec).toBe(0);
+    expect(events[2].startSec).toBe(0);
+    expect(events[0].durationSec).toBeGreaterThan(1.0);
   });
 });

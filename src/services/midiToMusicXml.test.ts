@@ -23,6 +23,8 @@ describe('MIDI to MusicXML Converter', () => {
     expect(result.title).toBe('Test Arpeggio');
     expect(result.noteCount).toBe(7);
     expect(result.targetPitches).toEqual([60, 64, 67, 72, 67, 64, 60]);
+    expect(result.demoEvents.length).toBe(7);
+    expect(result.demoEvents[0].durationSec).toBeCloseTo(0.5, 2); // 1 quarter at 120 BPM
     expect(result.musicXml).toContain('<score-partwise version="3.1">');
     expect(result.musicXml).toContain('<staves>2</staves>');
     expect(result.musicXml).toContain('<work-title>Test Arpeggio</work-title>');

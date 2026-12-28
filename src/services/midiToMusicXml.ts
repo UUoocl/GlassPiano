@@ -1,3 +1,5 @@
+import type { DemoNoteEvent } from './audioService';
+
 export interface MidiNoteEvent {
   pitch: number;
   startTick: number;
@@ -24,6 +26,8 @@ export interface MidiConversionResult {
   targetPitches: number[];
   /** All simultaneous pitches (chords) at each step */
   targetChords: number[][];
+  /** Exact timed note events (with sustain durations & velocities) for Listen mode */
+  demoEvents: DemoNoteEvent[];
   noteCount: number;
 }
 
@@ -392,6 +396,14 @@ export function convertMidiToMusicXml(
   </part>
 </score-partwise>`;
 
+  const secPerTick = 60 / (parsed.tempoBpm * parsed.ticksPerQuarter);
+  const demoEvents: DemoNoteEvent[] = parsed.notes.map((n) => ({
+    pitch: n.pitch,
+    startSec: n.startTick * secPerTick,
+    durationSec: Math.max(0.08, n.durationTicks * secPerTick),
+    velocity: n.velocity,
+  }));
+
   return {
     musicXml,
     title,
@@ -399,6 +411,7 @@ export function convertMidiToMusicXml(
     timeSignature: parsed.timeSignature,
     targetPitches,
     targetChords,
+    demoEvents,
     noteCount: targetPitches.length,
   };
 }

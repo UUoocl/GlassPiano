@@ -32,7 +32,7 @@
   import MidiImporterDialog from './components/MidiImporterDialog.svelte';
 
   import type { Calibration, FineTune, KeyboardConfig } from './types';
-  import { BEGINNER_LESSONS, type Lesson } from './services/lessons';
+  import { BEGINNER_LESSONS, lessonToDemoEvents, type Lesson } from './services/lessons';
   import type { MidiConversionResult } from './services/midiToMusicXml';
   import { midiService } from './services/midiService';
   import { audioService } from './services/audioService';
@@ -109,6 +109,7 @@
   let midiDialogEl: HTMLDialogElement | undefined = $state();
   let cameraVideoEl = $state<HTMLVideoElement | null>(null);
   let cancelDemo: (() => void) | null = null;
+  let isListeningDemo = $state(false);
   const keystrokeDetector = new KeystrokeDetector();
 
   let currentLesson = $derived(
@@ -159,6 +160,8 @@
   function resetLessonProgress() {
     cancelDemo?.();
     cancelDemo = null;
+    isListeningDemo = false;
+    activeNotes = [];
     currentNoteIndex = 0;
     lessonCompleted = false;
     hits = 0;
@@ -233,18 +236,41 @@
   }
 
   async function handleListenDemo() {
+    if (isListeningDemo) {
+      cancelDemo?.();
+      cancelDemo = null;
+      isListeningDemo = false;
+      activeNotes = [];
+      feedbackText = 'Demo stopped.';
+      return;
+    }
+
     cancelDemo?.();
-    const bpm = importedScore ? importedScore.tempoBpm : currentLesson.bpm;
-    feedbackText = 'Listening to demo...';
-    cancelDemo = await audioService.playDemoSequence(targetPitches, bpm, (idx) => {
-      const pitch = targetPitches[idx];
-      if (pitch !== undefined) {
-        activeNotes = [pitch];
-        setTimeout(() => {
-          activeNotes = activeNotes.filter((p) => p !== pitch);
-        }, 250);
+    const events = importedScore
+      ? importedScore.demoEvents
+      : lessonToDemoEvents(currentLesson);
+
+    isListeningDemo = true;
+    activeNotes = [];
+    feedbackText = 'Listening to demo (sustaining notes as written)...';
+
+    cancelDemo = await audioService.playDemoEvents(
+      events,
+      (ev) => {
+        if (!activeNotes.includes(ev.pitch)) {
+          activeNotes = [...activeNotes, ev.pitch];
+        }
+        activeVelocities = { ...activeVelocities, [ev.pitch]: ev.velocity ?? 95 };
+      },
+      (ev) => {
+        activeNotes = activeNotes.filter((p) => p !== ev.pitch);
+      },
+      () => {
+        isListeningDemo = false;
+        activeNotes = [];
+        feedbackText = 'Your turn! Play the highlighted keys.';
       }
-    });
+    );
   }
 
   function handleHandUpdate(results: Results) {
@@ -658,10 +684,13 @@
           <button
             type="button"
             onclick={handleListenDemo}
-            class="flex items-center gap-1.5 px-3 py-1.5 border border-[#141414] hover:bg-[#141414] hover:text-[#E4E3E0] transition-colors font-sans text-xs font-bold uppercase"
+            aria-pressed={isListeningDemo}
+            class="flex items-center gap-1.5 px-3 py-1.5 border border-[#141414] transition-colors font-sans text-xs font-bold uppercase {isListeningDemo
+              ? 'bg-[#141414] text-[#E4E3E0]'
+              : 'hover:bg-[#141414] hover:text-[#E4E3E0]'}"
           >
             <Headphones class="w-3.5 h-3.5" />
-            Listen
+            {isListeningDemo ? 'Stop' : 'Listen'}
           </button>
         </div>
       </section>

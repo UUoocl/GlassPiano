@@ -1,14 +1,40 @@
+import type { DemoNoteEvent } from './audioService';
+
 export interface LessonStep {
   /** Primary pitch (first note) for backward compatibility */
   pitch: number;
   /** All simultaneous pitches for this step (single note or chord) */
   pitches: number[];
+  /** Duration in quarter-note beats (default 1) */
+  durationBeats?: number;
   finger: 1 | 2 | 3 | 4 | 5;
   /** Optional per-note finger numbers matching `pitches` */
   fingers?: Array<1 | 2 | 3 | 4 | 5>;
   hand: 'Right' | 'Left' | 'Both';
   chordName?: string;
   hint: string;
+}
+
+export function lessonToDemoEvents(lesson: Lesson): DemoNoteEvent[] {
+  const secPerBeat = 60 / (lesson.bpm || 90);
+  const events: DemoNoteEvent[] = [];
+  let currentBeat = 0;
+
+  for (const step of lesson.steps) {
+    const beats = step.durationBeats ?? 1;
+    const durSec = Math.max(0.15, beats * secPerBeat * 0.94);
+    for (const pitch of step.pitches) {
+      events.push({
+        pitch,
+        startSec: currentBeat * secPerBeat,
+        durationSec: durSec,
+        velocity: 95,
+      });
+    }
+    currentBeat += beats;
+  }
+
+  return events;
 }
 
 export interface Lesson {
@@ -119,11 +145,13 @@ function chordStep(
   fingers: Array<1 | 2 | 3 | 4 | 5>,
   hand: 'Right' | 'Left' | 'Both',
   chordName: string,
-  hint: string
+  hint: string,
+  durationBeats = 2
 ): LessonStep {
   return {
     pitch: pitches[0],
     pitches,
+    durationBeats,
     finger: fingers[0],
     fingers,
     hand,
